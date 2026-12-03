@@ -41,7 +41,7 @@ jobs:
           (cd export/dist && sha256sum EchoesOfTheVoid.exe > SHA256SUMS.txt)
           (cd export/dist && zip -r ../EchoesOfTheVoid-Windows-x64.zip .)
           ls -lh export/
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: EchoesOfTheVoid-Windows-x64
           path: |
