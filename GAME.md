@@ -30,7 +30,7 @@ WASD/стрелки — шаг · Space/Z — пропуск хода · Shift+�
 - `entities/` — игрок, охрана (FSM), камеры, турели, лазеры, двери, рубильники, лут
 - `levels/` — LevelLoader и LevelSchema (загрузка и проверка), MainGame, слои отрисовки; `levels/campaign/*.json` — 7 миссий
 - `ui/`, `vfx/`, `autoload/` — меню, HUD, модалки, шейдеры, шина событий, звук
-- `tests/` — headless-проверки: `unit_tests.gd` (юнит/интеграционные тесты симуляции), `solver.gd` (поиск прохождения), `replay.gd` (регрессия), `smoke.gd`, `debug.gd`
+- `tests/` — headless-проверки: `unit_tests.gd` (юнит/интеграционные тесты симуляции), `persistence_tests.gd` (схема уровней, сохранения, профиль), `solver.gd` (поиск прохождения), `replay.gd` (регрессия), `smoke.gd`, `debug.gd`
 - `tools/` — подготовка ассетов и генератор уровней 2–5
 
 `GameState` хранит рекорды, открытия, достижения и настройки в `user://progress.json`. `RunCheckpoint` сохраняет последний незавершённый забег в `user://run.json`. Он воспроизводит принятые действия и сверяет хеш карты. `EventBus` публикует события сеанса и передаёт данные в HUD; ядро симуляции не зависит от UI. Звук синтезируется в `AudioStreamWAV`, шины описаны в `default_bus_layout.tres`.

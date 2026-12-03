@@ -19,6 +19,7 @@ jobs:
           include-templates: false
       - run: godot --headless --editor --path . --import
       - run: godot --headless --path . --script res://tests/unit_tests.gd
+      - run: godot --headless --path . --script res://tests/persistence_tests.gd
       - run: godot --headless --path . --script res://tests/session_tests.gd
       - run: godot --headless --path . --script res://tests/smoke.gd
       - run: godot --headless --path . --script res://tests/replay.gd
