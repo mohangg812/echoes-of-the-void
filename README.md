@@ -1,5 +1,8 @@
 # Echoes of the Void — «Теневой вор: Побег по пикселям» (Shadow Thief: Pixel Escape)
 
+[![Godot checks](https://github.com/mohangg812/echoes-of-the-void/actions/workflows/checks.yml/badge.svg)](https://github.com/mohangg812/echoes-of-the-void/actions/workflows/checks.yml)
+[![Hygiene & Release Windows Build](https://github.com/mohangg812/echoes-of-the-void/actions/workflows/release-windows.yml/badge.svg)](https://github.com/mohangg812/echoes-of-the-void/actions/workflows/release-windows.yml)
+
 Офлайн-игра на Godot: 7 миссий, пошаговый стелс по клеткам, 4 гаджета, ранги S/A/B/C и 10 достижений.
 
 - **Играть:** запустите `export/EchoesOfTheVoid.exe`, если он есть в поставке, или откройте `project.godot` в Godot и нажмите F5. Для проверок и сборки использован Godot **4.7.2**.
@@ -154,3 +157,13 @@
 ## Как ассеты подключены к игре
 
 `UITheme.tex()` читает подготовленные PNG из `res://assets/<категория>/`. `MainGame` создаёт сущности через `EntityView`, `TileLayer` рисует карту, а аддитивные спрайты и `WorldEnvironment` отвечают за свечение. Отдельные сцены для каждого врага, инвентаря или радара не используются.
+
+---
+
+## 🛠️ DevOps-скрипты (`tools/`)
+
+* [`tools/run_tests.ps1`](tools/run_tests.ps1) / [`tools/run_tests.sh`](tools/run_tests.sh) — единый запуск проверки гигиены, JSON-валидатора и всех headless-тестов Godot (`unit_tests`, `persistence_tests`, `session_tests`, `smoke`, `replay`).
+* [`tools/build_windows.ps1`](tools/build_windows.ps1) — локальная сборка `export/EchoesOfTheVoid.exe` с расчётом SHA-256.
+* [`tools/validate_levels.py`](tools/validate_levels.py) — проверка схемы всех 7 миссий кампании и достижимости цели `G` от старта `E` (BFS).
+* [`tools/check_repo_hygiene.py`](tools/check_repo_hygiene.py) — проверка отсутствия временных файлов, ссылок `res://`, шины звука (`default_bus_layout.tres`), решений `tests/solutions/` и `export_presets.cfg`.
+* [`tools/export_docs.py`](tools/export_docs.py) — рендер Markdown-документации в `.docx`.
