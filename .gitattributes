@@ -21,3 +21,11 @@
 *.xlsx binary
 *.exe binary
 *.pck binary
+
+*.glb binary
+*.wav binary
+*.ttf binary
+*.import text eol=lf
+*.uid text eol=lf
+
+*.sh text eol=lf
