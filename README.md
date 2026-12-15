@@ -1,5 +1,8 @@
 # Теневой вор
 
+[![Godot checks](https://github.com/mohangg812/echoes-of-the-void/actions/workflows/checks.yml/badge.svg)](https://github.com/mohangg812/echoes-of-the-void/actions/workflows/checks.yml)
+[![Hygiene & Release Windows Build](https://github.com/mohangg812/echoes-of-the-void/actions/workflows/release-windows.yml/badge.svg)](https://github.com/mohangg812/echoes-of-the-void/actions/workflows/release-windows.yml)
+
 Трёхмерная игра на Godot 4.6.2. Герой живёт на базе в кальдере, выбирает задание на телефоне и возвращается с добычей через город. В Косте 14 контрактов, включая поезд, судно и казино. Деньги начисляются после доставки добычи скупщику.
 
 ![Главное меню «Теневого вора»](Documentation/shadow-thief.jpg)
@@ -17,7 +20,7 @@
 | Смена камеры | V |
 | Автомобиль | C |
 
-[Руководство по игре](GAME.md) · [Архитектура и шаблоны проектирования](ARCHITECTURE.md) · [Проверки](tests/README.md)
+[Руководство по игре](GAME.md) · [Архитектура и шаблоны проектирования](ARCHITECTURE.md) · [Проверки](tests/README.md) · [DevOps и CI/CD](DEVOPS.md)
 
 ## Разработка
 
@@ -35,3 +38,11 @@ python tools/run_tests.py --godot godot_console
 Эта ветка заменяет пошаговую игру 3D-версией. Учебные документы по прежней версии сохранены в `Documentation/`. Её исходный код доступен в [снимке до замены](https://github.com/mohangg812/echoes-of-the-void/tree/1390ef90606bf80f5c0dbea8ada6f67579dcc04e).
 
 Для новой игры используется отдельная папка профиля. При первом запуске без текущего сохранения игра может прочитать прежний профиль 3D-версии. Исходный файл при этом сохраняется.
+
+## Команда проекта (группа ПО-2409)
+
+* **Арсений Кеда** ([`@arsenigiff-hub`](https://github.com/arsenigiff-hub)) — CEO / Team Lead
+* **Илья Гутман** ([`@XXxilusha`](https://github.com/XXxilusha)) — Game Developer
+* **Ангелина Ковчур** ([`@angelinakovcur`](https://github.com/angelinakovcur)) — UI/UX Designer
+* **Алексей Шишкану** ([`@AlekseyShyshkanu123`](https://github.com/AlekseyShyshkanu123)) — Developer / QA
+* **Михаил Бондарчук** ([`@mohangg812`](https://github.com/mohangg812)) — Developer / DevOps ([отчёт DevOps](Documentation/Отчет_DevOps_Бондарчук.md))

@@ -38,16 +38,16 @@ jobs:
       - name: Export Windows Desktop executable
         run: |
           mkdir -p export/dist
-          godot --headless --path . --export-release "Windows Desktop" export/dist/EchoesOfTheVoid.exe
-          cp README.md GAME.md export/dist/
-          (cd export/dist && sha256sum EchoesOfTheVoid.exe > SHA256SUMS.txt)
-          (cd export/dist && zip -r ../EchoesOfTheVoid-Windows-x64.zip .)
+          godot --headless --path . --export-release "Windows Desktop" export/dist/ShadowThief.exe
+          cp README.md GAME.md ARCHITECTURE.md DEVOPS.md export/dist/
+          (cd export/dist && sha256sum ShadowThief.exe > SHA256SUMS.txt)
+          (cd export/dist && zip -r ../ShadowThief-Windows-x64.zip .)
           ls -lh export/
       - uses: actions/upload-artifact@v4
         with:
-          name: EchoesOfTheVoid-Windows-x64
+          name: ShadowThief-Windows-x64
           path: |
-            export/EchoesOfTheVoid-Windows-x64.zip
+            export/ShadowThief-Windows-x64.zip
             export/dist/SHA256SUMS.txt
           if-no-files-found: error
       - name: Publish GitHub Release on tag push
@@ -57,7 +57,7 @@ jobs:
         run: |
           TAG="${GITHUB_REF#refs/tags/}"
           gh release create "$TAG" \
-            export/EchoesOfTheVoid-Windows-x64.zip \
+            export/ShadowThief-Windows-x64.zip \
             export/dist/SHA256SUMS.txt \
-            --title "Echoes of the Void $TAG" \
-            --notes "Windows Desktop x64 standalone release (Godot 4.7.2). See SHA256SUMS.txt for checksum verification."
+            --title "Теневой вор (Shadow Thief) $TAG" \
+            --notes "Windows Desktop x64 standalone release (ShadowThief.exe, embedded PCK). See SHA256SUMS.txt for SHA-256 checksum verification."
