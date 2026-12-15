@@ -1,6 +1,6 @@
 param(
     [string]$GodotPath = "godot",
-    [string]$OutFile = "export/EchoesOfTheVoid.exe"
+    [string]$OutFile = "export/ShadowThief.exe"
 )
 
 $ErrorActionPreference = "Stop"
