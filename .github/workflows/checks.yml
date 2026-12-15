@@ -18,6 +18,7 @@ jobs:
           use-dotnet: false
           include-templates: false
       - run: godot --headless --editor --path . --import
+      - run: godot --headless --fixed-fps 60 --quit-after 50000 --path . --script res://tests/rules_tests.gd -- --no-save
       - run: godot --headless --path . --script res://tests/unit_tests.gd
       - run: godot --headless --path . --script res://tests/persistence_tests.gd
       - run: godot --headless --path . --script res://tests/session_tests.gd

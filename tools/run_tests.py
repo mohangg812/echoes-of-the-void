@@ -6,6 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SUITES = [
+    ("rules_tests", "RULES"),
     ("unit_tests", "SERVICES"),
     ("smoke", "NOIR"),
     ("session_tests", "CLUB"),
