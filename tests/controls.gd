@@ -96,7 +96,7 @@ func run():
 				g.mode == 1
 				and p.position.distance_to(pos) < .36
 				and not g.life.demo
-				and g.wanted.level == 1
+				and g.wanted.level == 0
 			),
 			"mode " + str(k)
 		)

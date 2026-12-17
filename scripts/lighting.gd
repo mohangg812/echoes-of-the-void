@@ -50,6 +50,9 @@ func configure(city: Node3D) -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 350.
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sun.directional_shadow_blend_splits = true
+	# Keep the tall Caldera roof in the near cascades so sunlight cannot leak indoors.
+	sun.directional_shadow_pancake_size = 64.
 	sun.directional_shadow_split_1 = .07
 	sun.directional_shadow_split_2 = .35
 	sun.directional_shadow_split_3 = .77
@@ -77,8 +80,8 @@ func configure(city: Node3D) -> void:
 		lamps.append(l)
 	for m: MeshInstance3D in city.find_children("*", "MeshInstance3D", true, false):
 		var kind := String(m.name).get_slice("_", 0)
-		if kind == "Hull":
-			m.visible = false
+		# The simplified city hulls omit protruding faces along the cliffs.
+		if kind in ["Hull", "Rock"]:
 			var body := StaticBody3D.new()
 			var shape := CollisionShape3D.new()
 			var trimesh := m.mesh.create_trimesh_shape() as ConcavePolygonShape3D
@@ -86,6 +89,8 @@ func configure(city: Node3D) -> void:
 			shape.shape = trimesh
 			body.add_child(shape)
 			m.add_child(body)
+		if kind == "Hull":
+			m.hide()
 		elif kind in ["Glass", "TowerGlass"]:
 			m.material_override = glass if kind == "Glass" else towers
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

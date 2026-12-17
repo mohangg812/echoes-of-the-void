@@ -6,6 +6,7 @@ var broker: Dictionary
 var clock := 0.
 var counter := Vector3(-108.25, .1, 7.44)
 var vault := Vector3(-98.2, .1, 7.27)
+var parking: Array[StaticBody3D] = []
 var display_cars: Array[Node3D] = []
 var room: Node3D
 var decor: Array[Node3D] = []
@@ -54,8 +55,12 @@ func setup(g) -> void:
 	room.rotation.y = PI
 	tv = make("TVset", g, Vector3(-90.74, .095, -1.7))
 	tv.rotation.y = -PI * .5
+	furniture(g, tv.position + Vector3.UP * 1.1, Vector3(.6, 2.2, 3.06))
+	for side in [-1, 1]:
+		for offset in [6.24, 9.76]:
+			furniture(g, Vector3(-103. + side * offset, 1.81, 5.08), Vector3(.4, 3.4, .42))
 	furniture(g, room.position + Vector3.UP * .38, Vector3(3.21, .76, 2.1))
-	furniture(g, counter + Vector3.UP * .49, Vector3(2.51, .98, .69))
+	furniture(g, counter + Vector3.UP * .59, Vector3(3.76, 1.18, .98))
 	furniture(g, vault + Vector3.UP * .92, Vector3(1.44, 1.84, .93))
 	broker = g.life.actors.actor(7, counter + Vector3.FORWARD * .94)
 	var marker = caption("СКУПЩИК", counter + Vector3(0, 2.4, -.92))
@@ -79,6 +84,9 @@ func setup(g) -> void:
 		clone.position = Vector3([-111., -95., -94.2, -111.45][j], .1, [7., 7., 12.23, 12.12][j])
 		clone.rotation.y = PI
 		clone.visible = g.motor.owned_car(j)
+		var parked := furniture(g, clone.position + Vector3.UP * .6, Vector3(1.86, 1.2, 4.12))
+		parked.collision_layer = 1 if clone.visible else 0
+		parking.append(parked)
 		display_cars.append(clone)
 	for k in 6:
 		var node := make("Orb", g, Vector3(-105.75 + k * 1.1, 2.25, -6.32))
@@ -86,7 +94,7 @@ func setup(g) -> void:
 		decor.append(node)
 
 
-func furniture(g, center: Vector3, dimensions: Vector3) -> void:
+func furniture(g, center: Vector3, dimensions: Vector3) -> StaticBody3D:
 	var support := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	var block := BoxShape3D.new()
@@ -95,6 +103,7 @@ func furniture(g, center: Vector3, dimensions: Vector3) -> void:
 	support.add_child(shape)
 	g.add_child(support)
 	support.position = center
+	return support
 
 
 func make(id: String, holder: Node, at: Vector3) -> Node3D:
@@ -127,7 +136,8 @@ func arrow(parent: Node3D, pos: Vector3, yaw: float) -> Node3D:
 	for side in [-1, 1]:
 		var strip := MeshInstance3D.new()
 		var box := BoxMesh.new()
-		box.size = Vector3(.93, .04, .16)
+		# Separate both faces where the arms of the chevron overlap.
+		box.size = Vector3(.93, .04 if side < 0 else .032, .16)
 		strip.mesh = box
 		var mat := StandardMaterial3D.new()
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -146,6 +156,7 @@ func step(dt: float) -> void:
 		return
 	for j in 4:
 		display_cars[j].visible = world.motor.owned_car(world.club.slots[j])
+		parking[j].collision_layer = 1 if display_cars[j].visible else 0
 	for j in 6:
 		decor[j].visible = world.jobs.level() > j + 1
 		decor[j].position.y = 2.24 + .14 * sin(clock * 1.7 + j)

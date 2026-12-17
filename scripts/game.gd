@@ -27,6 +27,7 @@ var props := preload("res://scripts/props.gd").new()
 var jobs := preload("res://scripts/contracts.gd").new()
 var closing := false
 var hud := CanvasLayer.new()
+var save_warning := Label.new()
 
 var boat: Node3D
 var seconds := 0.
@@ -158,7 +159,19 @@ func _connect_services() -> void:
 	actions.register([estate.key, club.key, rivals.key, jobs.key, pit.key, events.key])
 	heist.repository.before_save.connect(jobs.write_profile)
 	heist.repository.before_save.connect(motor.write_profile)
+	var alerts := CanvasLayer.new()
+	alerts.layer = 100
+	add_child(alerts)
+	alerts.add_child(save_warning)
+	save_warning.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	save_warning.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	save_warning.position.y = 92.
+	save_warning.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	save_warning.add_theme_color_override("font_color", Color("ffbf75"))
+	save_warning.add_theme_constant_override("outline_size", 6)
+	save_warning.hide()
 	heist.repository.failed.connect(_on_save_error)
+	heist.repository.saved.connect(save_warning.hide)
 
 
 func _start_session() -> void:
@@ -173,7 +186,8 @@ func _start_session() -> void:
 
 
 func _on_save_error(error: Error) -> void:
-	jobs.toast("Ошибка сохранения • " + error_string(error))
+	save_warning.text = "Прогресс не сохранён • " + error_string(error)
+	save_warning.show()
 
 
 func home_base() -> void:
@@ -191,7 +205,7 @@ func home_base() -> void:
 
 func clear_spawn(at: Vector3, yaw: float) -> Vector3:
 	var capsule := CapsuleShape3D.new()
-	capsule.radius = .35
+	capsule.radius = Walk.BODY_RADIUS
 	capsule.height = 1.64
 	var check := PhysicsShapeQueryParameters3D.new()
 	check.collision_mask = 4 | 8
@@ -260,7 +274,10 @@ func _physics_process(delta: float) -> void:
 		Vector2(pressed(KEY_D) - pressed(KEY_A), pressed(KEY_S) - pressed(KEY_W)).limit_length(1.)
 	)
 	var fast := Input.is_key_pressed(KEY_SHIFT)
-	transit.advance(delta, mode == Mode.WALK)
+	transit.advance(delta, mode == Mode.WALK and not motor.driving and not jobs.busy())
+	if person.health <= 0. and not jobs.busy():
+		jobs.fail("Столкновение с поездом")
+		return
 	life.step(delta, mode == Mode.WALK)
 	if jobs.busy():
 		return

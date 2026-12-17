@@ -180,8 +180,8 @@ func step(dt: float) -> void:
 	mix_layer("motor", -12. if drive else -65., dt)
 	layers.motor.pitch_scale = clampf(g.tuning.sound_pitch, .51, 2.38)
 	mix_layer("skid", -11. if drive and absf(g.tuning.slip) > 1.46 else -65., dt)
-	if tr.cycle > 10.9 and tr.cycle < 11.1 and tick - last_horn > 5.:
-		freight.position = tr.cars[2].position
+	if (tr.warning or (tr.cycle > 10.9 and tr.cycle < 11.1)) and tick - last_horn > 5.:
+		freight.position = g.person.position if tr.warning else tr.cars[2].position
 		freight.play()
 		last_horn = tick
 	if tick > next_bird and edge > .33 and weather.outside:

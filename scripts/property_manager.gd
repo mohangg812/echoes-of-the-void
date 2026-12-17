@@ -177,12 +177,16 @@ func activate(i: int) -> void:
 	g.heist.play(1)
 
 
+func quote(amount: int) -> int:
+	return roundi(amount * 1.12) if priced and amount > 0 else amount
+
+
 func sale(amount: int) -> int:
-	if not priced or amount <= 0:
-		return amount
-	priced = false
-	db.set_value("estate", "priced", false)
-	return roundi(amount * 1.12)
+	var payout := quote(amount)
+	if priced and amount > 0:
+		priced = false
+		db.set_value("estate", "priced", false)
+	return payout
 
 
 func tip() -> String:

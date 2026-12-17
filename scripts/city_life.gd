@@ -66,7 +66,7 @@ func _exit_tree() -> void:
 func step(dt: float, walking: bool) -> void:
 	time += dt
 	var occupied: bool = game.heist.busy() or game.transit.busy()
-	crowd.step(dt, time, walking, game.wanted.level > 1)
+	crowd.step(dt, time, walking, game.wanted.level > 0)
 	cars.step(dt, time, walking)
 	chase.step(dt, time, walking, occupied)
 	refresh(walking)

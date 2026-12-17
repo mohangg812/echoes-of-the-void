@@ -384,9 +384,10 @@ func enter() -> void:
 
 func leave() -> void:
 	var capsule := CapsuleShape3D.new()
-	capsule.radius = .27
-	capsule.height = 1.65
-	var dest := checkpoint.origin
+	capsule.radius = player.BODY_RADIUS
+	capsule.height = player.BODY_HEIGHT
+	var center: Vector3 = Vector3.UP * (capsule.height * .5 + player.SHELL_OFFSET)
+	var dest := checkpoint.origin + Vector3.UP * .04
 	var success := false
 	for site: Transform3D in [car.transform, checkpoint]:
 		for offset in [
@@ -401,8 +402,8 @@ func leave() -> void:
 			var hit := ray(spot + Vector3.UP * .68, spot - Vector3.UP * .85)
 			if hit.is_empty():
 				continue
-			var pos: Vector3 = hit.position + Vector3.UP * .05
-			if free_at(Transform3D(Basis.IDENTITY, pos + Vector3.UP * .85), capsule):
+			var pos: Vector3 = hit.position + Vector3.UP * .09
+			if free_at(Transform3D(Basis.IDENTITY, pos + center), capsule):
 				dest = pos
 				success = true
 				break
@@ -421,7 +422,7 @@ func leave() -> void:
 	driving = false
 	tuning.driver.hide()
 	tuning.driver.rotation = Vector3.ZERO
-	player.spawn(dest + Vector3.UP * .04, car.rotation.y)
+	player.spawn(dest, car.rotation.y)
 	player.aim(camera)
 	note_time = 0.
 

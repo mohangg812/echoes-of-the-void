@@ -6,6 +6,8 @@ var station: float
 var length: float
 var cursor: float
 var cars: Array[Node3D] = []
+var warning := false
+var contact := false
 var cycle := 0.
 var recall := -1.
 var origin := 0.
@@ -111,11 +113,32 @@ func update(dt: float, rider: CharacterBody3D, onboard: bool, walking: bool) -> 
 	else:
 		next = lerpf(low, station, smoothstep(41., 53., next_time))
 	var at := rel(rider.position)
-	if walking and not onboard and rider.position.y < 4.64:
-		var near := point(cursor + clampf(at.x, -21., 24.))
-		if Vector2(near.x - rider.position.x, near.z - rider.position.z).length() < 2.26:
-			if at.x * signf(next - cursor) > 0.:
-				return
+	var travel := next - cursor
+	var speed := absf(travel) / maxf(dt, .00001)
+	# End faces in track coordinates, including each end car's offset.
+	var nose: float = OFFSETS[3] + 4.28
+	var tail: float = OFFSETS[0] - 4.5
+	var front := nose if travel > 0. else tail
+	var ahead := (at.x - front) * signf(travel)
+	var exposed := walking and not onboard and rider.position.y < 4.2 and absf(at.z) < 2.03
+	warning = exposed and speed > 1. and ahead > 0. and ahead < maxf(8., speed * 1.5)
+	var touching := (
+		exposed and speed > .05
+		and at.x >= tail - .5 + minf(travel, 0.)
+		and at.x <= nose + .5 + maxf(travel, 0.)
+	)
+	if touching:
+		var head_on := ahead >= -.65 and absf(at.z) < 1.83
+		if head_on and speed >= 4.:
+			rider.health = 0.
+		else:
+			var side := pose(cursor + at.x).basis.z * (1. if at.z >= 0. else -1.)
+			rider.move_and_collide(side * maxf(0., 2.12 - absf(at.z)))
+			rider.velocity = side * (3. if speed < 4. else 6.)
+			if not contact and speed >= 4.:
+				rider.health = maxf(0., rider.health - 25.)
+	if touching or onboard or absf(at.z) > 2.8 or at.x < tail - 1.5 or at.x > nose + 1.5:
+		contact = touching
 	var angle := heading(at.x)
 	cycle = next_time
 	recall = wait

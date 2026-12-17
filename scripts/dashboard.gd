@@ -264,7 +264,14 @@ func radar() -> void:
 		if v.length() < 87:
 			draw_circle(center + v, 5.6, INK, true, -1, true)
 			draw_circle(center + v, 3.8, loc[1], true, -1, true)
-	for cop in g.life.chase.units + g.life.chase.cops + g.impact.watch:
+	if g.life.chase.unseen > 0.:
+		var delta: Vector3 = g.life.chase.last_seen - pos
+		var offset := Vector2(delta.x, delta.z).rotated(theta) * scale_m
+		var radius := minf(10. * scale_m, 88. - offset.length())
+		if radius > 1.:
+			draw_circle(center + offset, radius, Color("ffbf433d"))
+			draw_circle(center + offset, radius, SUN, false, 1.5, true)
+	for cop in g.life.chase.units + g.life.chase.cops + g.routine.dismounted + g.impact.watch:
 		if not cop.m.visible:
 			continue
 		var v := (
@@ -272,7 +279,7 @@ func radar() -> void:
 		)
 		if cop in g.impact.watch:
 			if v.length() < 87.:
-				draw_circle(center + v, 5.1, Color("79baff"), true, -1, true)
+				draw_circle(center + v, 5.1, RED if cop.get("following", false) else Color("79baff"), true, -1, true)
 		else:
 			draw_circle(center + v.limit_length(88), 4. + sin(clock * 7.), RED, true, -1, true)
 	draw_arc(center, 92., 0, TAU, 92, Color("82929e"), 1.2, true)
@@ -303,12 +310,17 @@ func id_plate() -> void:
 	txt("%d ₽" % g.heist.total, 183, 66, 23)
 	draw_texture_rect(ART.icon(14), Rect2(131, 78, 33, 32), false)
 	bar(172, 84, 131, g.person.health / 100., RED, 7.)
-	bar(172, 100, 131, g.person.stamina / 100., MINT, 5.)
+	var stamina: float = g.person.stamina
+	var tint := MINT if stamina >= 50. else SUN if stamina >= 20. else RED
+	if g.person.exhausted:
+		tint = RED.lerp(MILK, .35 + .3 * sin(clock * 10.))
+		draw_rect(Rect2(171, 99, 133, 7), tint, false, 1.)
+	bar(172, 100, 131, stamina / 100., tint, 5.)
 	panel(Rect2(size.x - 309, 31, 277, 96), 22)
 	txt("РОЗЫСК", size.x - 286, 62, 15, SUN)
 	for i in 5:
 		var lit: bool = i < g.wanted.level
-		var y := 39. - (sin(clock * 6. + i) * 2. if lit and g.wanted.level > 1 else 0.)
+		var y := 39. - (sin(clock * 6. + i) * 2. if lit and g.wanted.level > 0 else 0.)
 		draw_texture_rect(
 			ART.icon(12),
 			Rect2(size.x - 211 + i * 32, y, 33, 33),
@@ -390,7 +402,7 @@ func _draw() -> void:
 					["", "Редкая   •   ", "Легендарная   •   "][tier]
 					+ b.title
 					+ "     /     "
-					+ str(b.price)
+					+ str(g.jobs.sale_price())
 					+ " ₽"
 				),
 				31,
@@ -399,24 +411,17 @@ func _draw() -> void:
 		var chase = g.life.chase
 		var banner: String = chase.info()
 		if not banner.is_empty():
-			notice(banner, 100, SUN)
-			var k: float = (
-				chase.close
-				if chase.close > .0
-				else chase.unseen / chase.break_time() if chase.unseen > .0 else chase.grace / 2.6
-			)
-			if not chase.on and g.impact.worry > 0.:
-				bar(w * .5 - 123, 147, 246, g.impact.worry, SUN, 4.)
+			var searching: bool = chase.unseen > 0.
+			var color := SUN if searching or g.impact.closest < 7. else RED if chase.on else MINT
+			var x := w - 309.
+			panel(Rect2(x, 132, 277, 51), 15)
+			mid(banner, x + 138., 161, 16, color)
+			var progress: float = g.impact.worry
 			if chase.on:
-				bar(
-					w * .5 - 123,
-					147,
-					246,
-					k,
-					MINT if chase.unseen > .0 else RED if chase.close > 0 else SUN,
-					4.
-				)
-		elif event_title != "":
+				progress = chase.unseen / chase.break_time() if searching else chase.close
+			if progress > 0.:
+				bar(x + 18., 170, 241., progress, color, 4.)
+		if event_title != "":
 			notice(event_title, 102, MINT)
 		var msg := old_tip
 		if g.motor.driving and "км/ч" in msg:
