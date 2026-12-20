@@ -93,12 +93,14 @@ func setup(world) -> void:
 	for effect in variations:
 		effect.bus = "Caldera"
 	turf = bank.sole.duplicate()
-	var buf := turf.data
+	# Only filter raw PCM. Never rewrite a compressed stream's header.
+	var buf := turf.data if turf.format == AudioStreamWAV.FORMAT_16_BITS else PackedByteArray()
 	var prev := 0.
 	for i in range(0, buf.size() - 1, 2):
 		prev = lerpf(prev, float(buf.decode_s16(i)), .21)
 		buf.encode_s16(i, roundi(clampf(prev * 1.6, -32767., 32767.)))
-	turf.data = buf
+	if not buf.is_empty():
+		turf.data = buf
 	phrase.max_distance = 13.
 	phrase.unit_size = 3.6
 	phrase.volume_db = -10.

@@ -210,6 +210,9 @@ func tip() -> String:
 
 
 func key(k: Key) -> bool:
+	if k == KEY_C and not g.motor.driving and home_here() >= 0:
+		g.jobs.toast("Сначала выйди из дома по P")
+		return true
 	if k == KEY_P and not g.motor.driving:
 		var inside := home_here()
 		var at_door: bool = g.motor.nearby() >= 3

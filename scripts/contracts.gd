@@ -56,6 +56,9 @@ func setup(game) -> void:
 	var db: ConfigFile = g.heist.profile
 	xp = db.get_value("career", "xp", 0)
 	savings = db.get_value("career", "safe", 0)
+	streak = maxi(0, db.get_value("career", "streak", 0))
+	g.life.chase.arrests = maxi(0, db.get_value("career", "arrests", 0))
+	g.life.chase.resolved = maxi(0, db.get_value("career", "escapes", 0))
 	for i in range(1, 15):
 		var v: float = db.get_value("career", "lock" + str(i), 0.)
 		if v > Time.get_unix_time_from_system():
@@ -66,13 +69,16 @@ func level() -> int:
 	return 1 + floori(sqrt(float(xp) / 160.))
 
 
-func save() -> void:
-	g.heist.repository.commit()
+func save() -> Error:
+	return g.heist.repository.commit()
 
 
 func write_profile(db: ConfigFile) -> void:
 	db.set_value("career", "safe", savings)
 	db.set_value("career", "xp", xp)
+	db.set_value("career", "streak", streak)
+	db.set_value("career", "arrests", g.life.chase.arrests)
+	db.set_value("career", "escapes", g.life.chase.resolved)
 
 
 func toast(s: String, t := 3.4) -> void:
@@ -183,7 +189,9 @@ func fail(why: String) -> void:
 		return
 	result(why, 0)
 	dead = death_duration
-	streak = 0
+	if streak > 0:
+		streak = 0
+		save()
 	bag = {}
 	g.person.health = 0.
 	g.person.fallen = true

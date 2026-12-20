@@ -63,6 +63,7 @@ func test():
 	check_patrol(g)
 	check_rail(g)
 	check_trial_and_sale(g)
+	check_release_regressions(g)
 	print("END PENALTY ", failures)
 	g.shutdown(failures)
 
@@ -103,6 +104,51 @@ func check_trial_and_sale(g):
 	check(g.save_warning.visible, "save error survives toasts")
 	g.heist.repository.saved.emit()
 	check(not g.save_warning.visible, "successful retry clears error")
+
+
+func check_release_regressions(g):
+	var c = g.club
+	var m = g.motor
+	var u = g.phone
+	var p = g.person
+	var h = g.heist
+	g.home_base()
+	check(g.sound.turf.instantiate_playback() != null, "outdoor footsteps")
+	check(c.restore_slots([0, 1, 2]) == [0, 1, 2, 3, 4, 5], "short garage")
+	check(c.restore_slots([9, 9, -1, 40, 4, 2]) == [9, 0, 1, 3, 4, 2], "invalid garage")
+	h.profile.set_value("arcade", "item", 99)
+	check(g.events.saved_index("item", 5) == 0, "invalid gear")
+	h.profile.set_value("garage", "owned_0", true)
+	m.selected = 0
+	p.spawn(g.props.display_cars[1].position, 0.)
+	u.open("parking")
+	u.command("!slot1")
+	check(c.slots[1] == 1, "do not spawn car on player")
+	u.close()
+	h.profile.set_value("garage", "owned_3", true)
+	p.spawn(m.property_spawns[0], 0.)
+	g._handle_key(KEY_C)
+	check(not m.driving, "leave home before driving")
+	g.home_base()
+	g.events.launch(0)
+	g.events.join()
+	var cash = h.total
+	u.open("races")
+	for i in 2:
+		u.command("!race1")
+	check(g.events.active == 0 and h.total == cash, "preserve accepted event")
+	g.events.reset()
+	for i in 2:
+		u.command("!race1")
+	m.enter()
+	p.position = g.events.road[0]
+	g.events.step(1. / 60.)
+	c.street.step(1. / 60.)
+	g._handle_key(KEY_ESCAPE)
+	check(m.driving and u.page == "phone" and c.street.live, "Esc pauses paid race")
+	u.close()
+	check(h.total == cash - 300, "single wager")
+	g.home_base()
 
 
 func check_movement(g):

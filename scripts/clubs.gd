@@ -14,11 +14,41 @@ var rep: Array
 func setup(world) -> void:
 	g = world
 	db = g.heist.profile
-	slots = db.get_value("clubs", "slots", [0, 1, 2, 3, 4, 5])
+	slots = restore_slots(db.get_value("clubs", "slots", []))
+	db.set_value("clubs", "slots", slots)
 	rep = db.get_value("clubs", "rep", [0, 0, 0])
 	for part in [rooms, water, street]:
 		add_child(part)
 		part.setup(self)
+
+
+func restore_slots(raw: Variant) -> Array:
+	var result := [-1, -1, -1, -1, -1, -1]
+	if raw is Array:
+		for i in mini(result.size(), raw.size()):
+			var id = raw[i]
+			if id is int and id >= 0 and id < g.motor.CARS.size() and not result.has(id):
+				result[i] = id
+	for i in result.size():
+		if result[i] < 0:
+			var id := 0
+			while result.has(id):
+				id += 1
+			result[i] = id
+	return result
+
+
+func parking_blocked(index: int) -> bool:
+	if index < 0 or index >= g.props.parking.size():
+		return false
+	var body: StaticBody3D = g.props.parking[index]
+	var space: CollisionShape3D = body.get_child(0)
+	# The vertical capsule intersects if its centre segment is within one radius.
+	var capsule: CapsuleShape3D = g.person.capsule
+	var half: Vector3 = space.shape.size * .5
+	half.y += capsule.height * .5 - capsule.radius
+	var center := space.to_local(g.person.shell.global_position)
+	return center.distance_squared_to(center.clamp(-half, half)) <= capsule.radius ** 2
 
 
 func cancel() -> void:
@@ -223,6 +253,9 @@ func command(s: String) -> void:
 		ui.toast.text = "Вернись в город и заверши текущее дело"
 		return
 	if s.begins_with("race"):
+		if g.events.joined and not g.events.done and g.events.active >= 0:
+			ui.toast.text = "Сначала заверши текущее событие"
+			return
 		if m.selected < 0:
 			ui.toast.text = "Выбери машину в гараже"
 			return
@@ -236,6 +269,9 @@ func command(s: String) -> void:
 		if m.selected < 0 or not m.owned_car(m.selected):
 			return
 		var prev := slots.find(m.selected)
+		if prev != i and (parking_blocked(i) or (m.owned_car(slots[i]) and parking_blocked(prev))):
+			ui.toast.text = "Освободи парковочное место"
+			return
 		if prev >= 0:
 			slots[prev] = slots[i]
 		slots[i] = m.selected
@@ -269,7 +305,10 @@ func command(s: String) -> void:
 		g.rivals.provoke = 1.
 	else:
 		return
-	g.jobs.save()
+	var result: Error = g.jobs.save()
 	rooms.refresh()
 	ui.open(ui.page)
-	ui.toast.text = "Сохранено    •    Осталось %d ₽" % g.heist.total
+	ui.toast.text = (
+		"Сохранено    •    Осталось %d ₽" % g.heist.total
+		if result == OK else "Изменения не сохранены"
+	)

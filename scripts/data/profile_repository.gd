@@ -31,6 +31,10 @@ func open(path: String = FILE) -> Error:
 	return _read_error
 
 
+func read_error() -> Error:
+	return _read_error
+
+
 func commit() -> Error:
 	# Never overwrite an unreadable profile with defaults.
 	if _read_error != OK:

@@ -172,6 +172,8 @@ func _connect_services() -> void:
 	save_warning.hide()
 	heist.repository.failed.connect(_on_save_error)
 	heist.repository.saved.connect(save_warning.hide)
+	if heist.repository.read_error() != OK:
+		_on_save_error(heist.repository.read_error())
 
 
 func _start_session() -> void:
@@ -186,7 +188,10 @@ func _start_session() -> void:
 
 
 func _on_save_error(error: Error) -> void:
-	save_warning.text = "Прогресс не сохранён • " + error_string(error)
+	if heist.repository.read_error() != OK:
+		save_warning.text = "Не удалось загрузить профиль. Запись отключена, исходный файл не изменён."
+	else:
+		save_warning.text = "Прогресс не сохранён • " + error_string(error)
 	save_warning.show()
 
 
@@ -379,7 +384,6 @@ func _handle_key(key: Key) -> void:
 		key == KEY_ESCAPE
 		and not heist.busy()
 		and not transit.busy()
-		and not motor.driving
 		and club.rooms.inside == 0
 		and club.water.riding < 0
 	):

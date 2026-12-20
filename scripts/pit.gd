@@ -225,9 +225,9 @@ func transaction(action: String) -> void:
 	if op >= 6:
 		g.club.credit(0, 4)
 	g.club.rooms.refresh()
-	g.jobs.save()
+	var result: Error = g.jobs.save()
 	show_car(i)
-	ui.toast.text = "Сохранено    •    " + m.CARS[i]
+	ui.toast.text = "Сохранено    •    " + m.CARS[i] if result == OK else "Изменения не сохранены"
 
 
 func factor(i: int, part_id: int) -> float:

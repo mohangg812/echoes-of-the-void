@@ -133,9 +133,11 @@ func setup(world) -> void:
 		else:
 			g.tuning.driver.add_child(clone)
 		worn_in_car.append(clone)
-	equipped = db.get_value("arcade", "item", 0)
-	outfit = db.get_value("arcade", "color", 0)
-	hat = db.get_value("arcade", "hat", 0)
+	equipped = saved_index("item", items.size())
+	if equipped > 0 and not db.has_section_key("arsenal", str(equipped)):
+		equipped = 0
+	outfit = saved_index("color", COLOR.size())
+	hat = saved_index("hat", clothes.size() + 1)
 	dress()
 	shield = MeshInstance3D.new()
 	var ball := SphereMesh.new()
@@ -186,6 +188,11 @@ func display_cargo(i: int) -> void:
 	)
 	node.scale = Vector3.ONE * 1.6
 	g.props.caption("ЭКСПРЕСС" if i == 12 else "ПОРТ", node.position + Vector3.UP * .61)
+
+
+func saved_index(key: String, count: int) -> int:
+	var value = db.get_value("arcade", key, 0)
+	return value if value is int and value >= 0 and value < count else 0
 
 
 func dress() -> void:

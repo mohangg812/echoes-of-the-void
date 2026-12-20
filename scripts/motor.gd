@@ -244,7 +244,7 @@ func key(code: Key) -> bool:
 	if driving:
 		if code in [KEY_T, KEY_Y, KEY_H, KEY_F11]:
 			return false
-		if code in [KEY_C, KEY_ESCAPE, KEY_TAB]:
+		if code == KEY_C:
 			leave()
 		return true
 	match code:
