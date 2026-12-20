@@ -18,6 +18,12 @@ var first_person := false
 var shell := CollisionShape3D.new()
 var capsule := CapsuleShape3D.new()
 var stamina := 100.
+var exhausted := false
+var rest_delay := 0.
+var breath := AudioStreamPlayer.new()
+const BODY_RADIUS := .43
+const BODY_HEIGHT := 1.63
+const SHELL_OFFSET := .007
 var protected_fall := false
 var health := 100.
 var down := false
@@ -47,10 +53,13 @@ func _ready() -> void:
 	safe_margin = .012
 	collision_layer = 2
 	collision_mask = 1 | 16
-	capsule.radius = .254
-	capsule.height = 1.63
+	capsule.radius = BODY_RADIUS
+	breath.stream = preload("res://assets/audio/breath.wav")
+	breath.volume_db = -11.
+	add_child(breath)
+	capsule.height = BODY_HEIGHT
 	shell.shape = capsule
-	shell.position.y = .822
+	shell.position.y = BODY_HEIGHT * .5 + SHELL_OFFSET
 	add_child(shell)
 	body = Hero.make_avatar(Color.WHITE, true)
 	add_child(body)
@@ -152,17 +161,27 @@ func crouch(low: bool) -> void:
 		if test_move(global_transform, Vector3.UP * .74):
 			return
 	crouched = low
-	capsule.height = .89 if low else 1.63
-	shell.position.y = capsule.height * .5 + .007
+	capsule.height = .89 if low else BODY_HEIGHT
+	shell.position.y = capsule.height * .5 + SHELL_OFFSET
+
+
+func spend(amount: float) -> void:
+	stamina = maxf(0., stamina - amount)
+	rest_delay = 1.5
+	if stamina < .001:
+		stamina = 0.
+		exhausted = true
+		if DisplayServer.get_name() != "headless":
+			breath.play()
 
 
 func begin_slide() -> void:
-	if stamina < 10 or cooldown > 0. or not is_on_floor():
+	if stamina < 15 or cooldown > 0. or not is_on_floor():
 		return
 	if Vector2(velocity.x, velocity.z).length() > 1.4:
 		slide = .67
 		glide_dir = Vector3(velocity.x, 0, velocity.z).normalized()
-		stamina -= 10.
+		spend(15.)
 		cooldown = .88
 
 
@@ -178,16 +197,19 @@ func climb(dir: Vector3) -> bool:
 		return false
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = capsule
-	query.collision_mask = 1 | 8 | 16
+	query.collision_mask = collision_mask
 	query.transform = Transform3D(Basis.IDENTITY, hit.position + Vector3.UP * .9)
 	if not space.intersect_shape(query, 1).is_empty():
 		return false
 	if test_move(global_transform, Vector3.UP * (hit.position.y - position.y + .09)):
 		return false
+	var rise: float = hit.position.y - position.y + .09
+	if test_move(global_transform.translated(Vector3.UP * rise), dir * .61):
+		return false
 	hold_from = position
 	hold_to = hit.position + Vector3.UP * .04
 	mantle = .43
-	stamina -= 12.
+	spend(12.)
 	velocity = Vector3.ZERO
 	jump_buffer = 0.
 	return true
@@ -211,9 +233,11 @@ func move(delta: float, axis: Vector2, speed: float) -> void:
 	jumping = false
 	var dir := Vector3(axis.x, 0, axis.y).rotated(Vector3.UP, yaw)
 	var fast := speed > 4.5 and axis.length() > .1
-	if stamina < 1. and fast:
-		speed = 3.48
-	stamina = clampf(stamina + delta * (-7. if fast and speed > 4.5 else 13.), 0., 100.)
+	if stamina >= 25.:
+		exhausted = false
+	if exhausted or stamina <= 0.:
+		speed = minf(speed, 3.48)
+	var sprinting := fast and speed > 4.5 and not down and slide <= 0. and rolling <= 0.
 	slide = maxf(0., slide - delta)
 	rolling = maxf(0., rolling - delta)
 	crouch(slide > 0. or down or rolling > 0.)
@@ -236,9 +260,10 @@ func move(delta: float, axis: Vector2, speed: float) -> void:
 	else:
 		velocity.y = maxf(-3.25 if gliding and not course else -23., velocity.y - 16.2 * delta)
 		edge = maxf(0., edge - delta)
-	if jump_buffer > 0. and not crouched and edge > 0.:
+	if jump_buffer > 0. and not crouched and edge > 0. and stamina >= 8.:
 		if climb(dir.normalized()):
 			return
+		spend(8.)
 		velocity.y = 5.6
 		edge = 0.
 		jump_buffer = 0.
@@ -258,6 +283,12 @@ func move(delta: float, axis: Vector2, speed: float) -> void:
 			health = maxf(0., health - (-falling - 11.) * 6.)
 	if walking and not course and (position - before).dot(wish.normalized()) < speed * delta * .24:
 		step_up(wish.normalized(), delta * speed)
+	if sprinting and not crouched and (position - before).dot(dir.normalized()) > delta * .1:
+		spend(delta * 10.)
+	elif rest_delay > 0.:
+		rest_delay = maxf(0., rest_delay - delta)
+	else:
+		stamina = minf(100., stamina + delta * (12. if axis.length() > .1 else 20.))
 	if position.y < -.78 and not course:
 		position = old_ground
 		velocity = Vector3.ZERO
@@ -291,7 +322,7 @@ func aim(camera: Camera3D) -> void:
 	if not first_person and offset_distance > .01:
 		var side := camera.global_basis.x
 		var check := PhysicsRayQueryParameters3D.create(
-			pivot, pivot + side * offset_distance, 1 | 4 | 8 | 32
+			pivot, pivot + side * offset_distance, 1 | 4 | 8 | 16 | 32
 		)
 		var edge_hit := get_world_3d().direct_space_state.intersect_ray(check)
 		if edge_hit:
@@ -302,16 +333,17 @@ func aim(camera: Camera3D) -> void:
 		for i in [-1, 0, 1]:
 			var begin: Vector3 = pivot + camera.global_basis.x * i * .13
 			var request := PhysicsRayQueryParameters3D.create(
-				begin, begin + axis * reach, 1 | 4 | 8 | 32
+				begin, begin + axis * reach, 1 | 4 | 8 | 16 | 32
 			)
 			request.hit_back_faces = true
+			request.hit_from_inside = true
 			var hit := get_world_3d().direct_space_state.intersect_ray(request)
 			if not hit.is_empty():
 				reach = minf(reach, maxf(0., begin.distance_to(hit.position) - .19))
 		# A low roof may cover the player below the normal camera ray.
 		if not course and not crouched and reach > 0.:
 			var at_ := pivot - Vector3.UP * .49
-			var ray := PhysicsRayQueryParameters3D.create(at_, at_ + axis * reach, 4 | 8)
+			var ray := PhysicsRayQueryParameters3D.create(at_, at_ + axis * reach, 1 | 4 | 8 | 32)
 			ray.hit_from_inside = true
 			var obstruction := get_world_3d().direct_space_state.intersect_ray(ray)
 			if obstruction:

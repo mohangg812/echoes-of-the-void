@@ -104,6 +104,7 @@ const SUN := Color("ffba6b")
 var g
 var pending := ""
 var page := ""
+var hud_was_visible := true
 var from_start := false
 var degree := 0.
 var items: Control
@@ -228,7 +229,7 @@ func close() -> void:
 		items.queue_free()
 	page = ""
 	from_start = false
-	g.hud.show()
+	g.hud.visible = hud_was_visible
 	Input.mouse_mode = (
 		Input.MOUSE_MODE_VISIBLE if g.mode == g.Mode.MENU else Input.MOUSE_MODE_CAPTURED
 	)
@@ -243,6 +244,8 @@ func open(what: String) -> void:
 	if is_instance_valid(items):
 		items.hide()
 		items.queue_free()
+	if page.is_empty():
+		hud_was_visible = g.hud.visible
 	var changed := page != what
 	page = what
 	if page == "arsenal" and changed:
@@ -389,7 +392,10 @@ func gps(pos: Vector3, title: String) -> void:
 
 func command(s: String) -> void:
 	g.heist.play(1)
-	if s == "dismiss":
+	if s == "abort_run" and page == "pause" and in_trial():
+		close()
+		g.jobs.fail("Выход из испытания")
+	elif s == "dismiss":
 		if from_start:
 			open("main")
 		else:
@@ -397,7 +403,9 @@ func command(s: String) -> void:
 	elif s in ["spinL", "spinR"]:
 		spin += .72 if s == "spinL" else -.72
 	elif s == "back":
-		if page == "gear":
+		if page == "pause" and in_trial():
+			close()
+		elif page == "gear":
 			open("arsenal")
 		elif page == "parking":
 			open("basekit")
@@ -510,9 +518,11 @@ func _input(e: InputEvent) -> void:
 	if page != "":
 		get_viewport().set_input_as_handled()
 		if k == KEY_TAB or k == KEY_ESCAPE or k == KEY_M:
+			if page == "pause" and in_trial() and k == KEY_M:
+				return
 			if not from_start and (k == KEY_TAB or (k == KEY_M and page == "map")):
 				close()
-			elif k == KEY_M and not from_start:
+			elif k == KEY_M and not from_start and not in_trial():
 				open("map")
 			elif page != "main":
 				command("back")
@@ -522,7 +532,10 @@ func _input(e: InputEvent) -> void:
 			command("full")
 	elif g.mode == g.Mode.WALK and not g.jobs.busy() and k in [KEY_TAB, KEY_M]:
 		get_viewport().set_input_as_handled()
-		open("phone" if k == KEY_TAB else "map")
+		if in_trial():
+			g.jobs.key(k)
+		else:
+			open("phone" if k == KEY_TAB else "map")
 	elif g.mode == g.Mode.MENU and k == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
 		open("main")
@@ -607,7 +620,7 @@ func _show_title() -> void:
 	emblem = preload("res://scripts/ui/title_mark.gd").new()
 	items.add_child(emblem)
 	emblem.position = Vector2(px, py)
-	label("К О С Т А    •    2.4", px + 4, py + 319, 17, MINT)
+	label("К О С Т А    •    2.5", px + 4, py + 319, 17, MINT)
 	label("Уровень %d   /   %s" % [g.jobs.level(), g.heist.score()], px + 4, py + 350, 21)
 	btn("Войти в Кальдеру      ›", px, py + 409, 406, 72, "start", 2, 23)
 	btn("Настройки", px, py + 499, 196, 55, "settings")
@@ -615,8 +628,18 @@ func _show_title() -> void:
 	label("ENTER    Играть", px + 4, py + 582, 16, Color("bdd9dc"))
 
 
+func in_trial() -> bool:
+	return g.heist.busy() or g.transit.busy()
+
+
 func _show_pause(left: float, yy: float) -> void:
-	label("К О С Т А     /     2.4", left, yy + 22, 21, MINT)
+	if in_trial():
+		label("Испытание приостановлено", left, yy + 22, 21, MINT)
+		btn("Продолжить", left, yy + 91, 419, 66, "dismiss", 1)
+		label("При выходе попытка будет потеряна.", left, yy + 204, 16, MILK)
+		btn("Завершить попытку", left, yy + 245, 419, 60, "abort_run")
+		return
+	label("К О С Т А     /     2.5", left, yy + 22, 21, MINT)
 	btn("Вернуться в игру", left, yy + 91, 419, 66, "dismiss", 1)
 	btn("Настройки", left, yy + 177, 419, 60, "settings")
 	btn("Управление", left, yy + 255, 419, 60, "help")

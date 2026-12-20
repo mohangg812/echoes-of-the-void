@@ -86,7 +86,7 @@ func setup(c) -> void:
 		)
 		item.scale = Vector3.ONE * .84
 		item.rotation.x = -.19
-	block(MARK + Vector3.UP * .52, Vector3(2.86, 1.04, .98))
+	block(MARK + Vector3.UP * .61, Vector3(2.96, 1.22, 1.))
 	dealer = g.life.actors.actor(12, MARK + Vector3.FORWARD * .94)
 	var sign: Label3D = g.props.caption("ЧЁРНЫЙ РЫНОК", MARK + Vector3(.0, 3.18, -1.4))
 	sign.visibility_range_begin = 5.45
@@ -122,6 +122,7 @@ func refresh() -> void:
 			prev.hide()
 			prev.queue_free()
 			g.props.display_cars[j] = node
+			g.props.parking[j].collision_layer = 1 if g.motor.owned_car(index) else 0
 		else:
 			var holder := podiums[j - 4]
 			for obj in holder.get_children():

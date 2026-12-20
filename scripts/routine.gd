@@ -54,7 +54,7 @@ func relax(a: Dictionary, sitting: bool) -> void:
 		return
 	var obj: Node3D = gear[a.m][0]
 	var drink: bool = gear[a.m][1]
-	var active: bool = not a.moving and a.wave <= 0. and g.wanted.level == 1
+	var active: bool = not a.moving and a.wave <= 0. and g.wanted.level == 0
 	obj.visible = active
 	if sitting:
 		for i in [1, 5]:
@@ -141,7 +141,7 @@ func step(dt: float) -> void:
 	for a in g.life.crowd.residents:
 		if not a.m.visible:
 			continue
-		if g.wanted.level > 1 and a.m.position.distance_squared_to(g.person.position) < 52.:
+		if g.wanted.level > 0 and a.m.position.distance_squared_to(g.person.position) < 52.:
 			a.j[3].rotation.z = 1.83
 			a.j[7].rotation.z = -1.83
 			a.j[0].rotation.x = -.24
@@ -163,7 +163,7 @@ func foot_reinforcements(dt: float) -> void:
 			arrival[i] = 0.
 			continue
 		if not a.m.visible:
-			if car.speed < .56 and car.m.position.distance_to(g.person.position) < 13.:
+			if car.speed < .56 and car.m.position.distance_to(g.life.chase.last_seen) < 13.:
 				arrival[i] += dt
 			else:
 				arrival[i] = 0.

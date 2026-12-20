@@ -34,6 +34,11 @@ func setup(world) -> void:
 		var arr = trunk.find_children("*", "StaticBody3D", true, false)
 		if not arr.is_empty():
 			trees[arr[0]] = trunk
+			var wood: Array = trunk.find_children("Stone*", "MeshInstance3D", true, false)
+			if not wood.is_empty():
+				var branches := CollisionShape3D.new()
+				branches.shape = wood[0].mesh.create_trimesh_shape()
+				arr[0].add_child(branches)
 	for i in BEATS.size():
 		var officer: Dictionary = g.life.crowd.walker(BEATS[i], 11 if i % 2 else 17, 0, i)
 		officer.speed = 1.38
@@ -185,7 +190,9 @@ func patrol(dt: float) -> void:
 		and not g.jobs.busy()
 		and not g.heist.busy()
 		and not g.transit.busy()
-		and g.wanted.level == 1
+		and g.wanted.level == 0
+		and (not g.jobs.bag.is_empty() or (g.motor.driving and absf(g.motor.speed) > 14.))
+		and calm <= 0.
 		and g.events.timer <= 0.
 		and g.life.chase.recovery <= 0.
 	)
@@ -195,7 +202,7 @@ func patrol(dt: float) -> void:
 		if a.get("down", false) or a.get("out", false):
 			continue
 		var d: float = p.distance_to(a.m.position)
-		var near: bool = quiet and d < 14.5 and g.life.chase.visible_path(a.m.position, p)
+		var near: bool = quiet and d < 7. and g.life.chase.visible_path(a.m.position, p)
 		if near:
 			closest = minf(closest, d)
 			g.life.actors.face(a, p, dt)
@@ -250,15 +257,15 @@ func patrol(dt: float) -> void:
 	if calm > 0.:
 		worry = 0.
 		return
-	if closest < 14.5:
-		worry += dt * (.53 if closest < 4.2 else .32 if closest < 9. else .19)
+	if closest <= 2.:
+		worry += dt / 3.
 		if worry >= 1.:
 			g.wanted.alert(0)
 			marked = true
 			worry = 0.
 			calm = 18.
 	else:
-		worry = maxf(0., worry - dt * .14)
+		worry = 0.
 
 
 func step(dt: float) -> void:

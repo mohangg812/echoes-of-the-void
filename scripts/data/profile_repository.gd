@@ -2,6 +2,7 @@ extends RefCounted
 
 signal before_save(data: ConfigFile)
 signal failed(error: Error)
+signal saved
 
 const FILE := "user://costa_runs_v1.cfg"
 const PREVIOUS_FOLDER := "Neon Streets — Коста"
@@ -30,6 +31,10 @@ func open(path: String = FILE) -> Error:
 	return _read_error
 
 
+func read_error() -> Error:
+	return _read_error
+
+
 func commit() -> Error:
 	# Never overwrite an unreadable profile with defaults.
 	if _read_error != OK:
@@ -41,4 +46,6 @@ func commit() -> Error:
 	var result := data.save(_path)
 	if result != OK:
 		failed.emit(result)
+	else:
+		saved.emit()
 	return result

@@ -1,6 +1,6 @@
 extends Control
 
-var level := 1
+var level := 0
 
 
 func _ready() -> void:
@@ -9,7 +9,7 @@ func _ready() -> void:
 
 
 func reset() -> void:
-	level = 1
+	level = 0
 	queue_redraw()
 
 

@@ -177,12 +177,16 @@ func activate(i: int) -> void:
 	g.heist.play(1)
 
 
+func quote(amount: int) -> int:
+	return roundi(amount * 1.12) if priced and amount > 0 else amount
+
+
 func sale(amount: int) -> int:
-	if not priced or amount <= 0:
-		return amount
-	priced = false
-	db.set_value("estate", "priced", false)
-	return roundi(amount * 1.12)
+	var payout := quote(amount)
+	if priced and amount > 0:
+		priced = false
+		db.set_value("estate", "priced", false)
+	return payout
 
 
 func tip() -> String:
@@ -206,6 +210,9 @@ func tip() -> String:
 
 
 func key(k: Key) -> bool:
+	if k == KEY_C and not g.motor.driving and home_here() >= 0:
+		g.jobs.toast("Сначала выйди из дома по P")
+		return true
 	if k == KEY_P and not g.motor.driving:
 		var inside := home_here()
 		var at_door: bool = g.motor.nearby() >= 3

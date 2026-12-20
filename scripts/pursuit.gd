@@ -1,9 +1,9 @@
 extends RefCounted
-const FOOT := [0, 0, 2, 2, 3, 4]
-const UNITS := [0, 0, 1, 1, 2, 3]
-const RUN := [0., 0., 4.18, 4.72, 5.49, 6.18]
+const FOOT := [0, 1, 2, 2, 3, 4]
+const UNITS := [0, 0, 0, 1, 2, 3]
+const RUN := [0., 3.65, 4., 4.35, 4.7, 5.1]
 const DRIVE := [0., 0., 11., 14., 17.2, 21.]
-const SECONDS := [0., 0., 1.65, 1.41, 1.18, 1.01]
+const SECONDS := [0., 2., 1.65, 1.41, 1.18, 1.01]
 var world
 var grid
 var art
@@ -17,13 +17,13 @@ var siren: AudioStreamPlayer3D
 var on := false
 var grace := 0.
 var close := 0.
-var pressure := 0.
+var last_seen := Vector3.ZERO
 var unseen := 0.
 var distance := 1000.
 var duration := 0.
 var seen := false
 var recovery := 0.
-var last_star := 1
+var last_star := 0
 var tracked := Vector3.ZERO
 var chase_id := 0
 var resolved := 0
@@ -104,11 +104,10 @@ func reset() -> void:
 	siren.stop()
 	close = 0.
 	unseen = 0.
-	pressure = 0.
 	duration = 0.
 	grace = 0.
 	on = false
-	last_star = 1
+	last_star = 0
 	distance = 1000.
 
 
@@ -116,10 +115,10 @@ func start() -> void:
 	on = true
 	chase_id += 1
 	grace = 2.6
-	pressure = 0.
 	unseen = 0.
 	close = 0.
 	tracked = world.person.position
+	last_seen = tracked
 	world.heist.play(2)
 
 
@@ -215,15 +214,15 @@ func runner(a: Dictionary, speed: float, dt: float, target: Vector3, slot: int) 
 	var p: Vector3 = a.m.position
 	var d := target.distance_to(p)
 	var sight := false
-	if d < 28. and absf(p.y - target.y) < 3.2:
+	if d < 17. and absf(p.y - target.y) < 3.2:
 		sight = visible_path(p, target)
 	if sight:
 		seen = true
 		distance = minf(distance, maxf(.5, d - 1.19) if world.motor.driving else d)
 	a.tick -= dt
 	if a.tick <= 0.:
-		var aim := target
-		if slot > 0 and d > 6.:
+		var aim := target if sight else last_seen
+		if sight and slot > 0 and d > 6.:
 			aim += world.person.velocity.limit_length(5.) * (.25 * slot)
 		a.tick = .33 + .062 * slot if d < 30. else .87 + .09 * slot
 		art.route(a, grid.walk(p, aim))
@@ -249,16 +248,17 @@ func cruiser(c: Dictionary, speed: float, dt: float, t: float, target: Vector3, 
 		c.stun -= dt
 		return
 	var at: Vector3 = c.m.position
+	var sight := at.distance_to(target) < 21. and visible_path(at, target)
 	c.tick -= dt
 	if c.tick <= 0.:
 		c.tick = .47 + i * .144
-		var desired := target
-		if world.motor.driving and i > 0:
+		var desired := target if sight else last_seen
+		if sight and world.motor.driving and i > 0:
 			desired -= world.motor.car.basis.z * world.motor.speed * .42 * i
 		art.route(c, grid.drive(at, desired))
 	var d := at.distance_to(target)
 	var goal := speed
-	if d < 24. and visible_path(at, target):
+	if sight:
 		seen = true
 		if world.motor.driving:
 			distance = minf(distance, maxf(.5, d - 2.8))
@@ -339,7 +339,7 @@ func step(dt: float, t: float, walking: bool, occupied: bool) -> void:
 	if not walking:
 		siren.stream_paused = true
 		return
-	if world.wanted.level <= 1:
+	if world.wanted.level == 0:
 		if on:
 			reset()
 		return
@@ -401,15 +401,15 @@ func step(dt: float, t: float, walking: bool, occupied: bool) -> void:
 			nearest = range_
 			siren.position = c.m.position
 	if heli.visible:
-		var dest := p + Vector3(8. * cos(t * .53), 14., 9. * sin(t * .53))
+		var dest := last_seen + Vector3(8. * cos(t * .53), 14., 9. * sin(t * .53))
 		var ceiling: Dictionary = world.motor.ray(dest + Vector3.UP * 55, dest - Vector3.UP * 6)
 		if not ceiling.is_empty():
 			dest.y = maxf(dest.y, ceiling.position.y + 7.)
 		heli.position = heli.position.move_toward(dest, dt * 22.)
-		heli.rotation.y = atan2(p.x - heli.position.x, p.z - heli.position.z)
+		heli.rotation.y = atan2(last_seen.x - heli.position.x, last_seen.z - heli.position.z)
 		heli.get_node("FalconRotor").rotate_y(dt * 27.)
 		heli.get_node("FalconTail").rotate_x(dt * 37.)
-		search.look_at(p + Vector3.UP, Vector3.FORWARD)
+		search.look_at(last_seen + Vector3.UP, Vector3.FORWARD)
 	world.routine.foot_reinforcements(dt)
 	var refuge := p.distance_to(Vector3(-103, 1, 4)) < 14.
 	var can_catch: bool = (
@@ -420,40 +420,29 @@ func step(dt: float, t: float, walking: bool, occupied: bool) -> void:
 		finish(true)
 		return
 	if refuge or not seen:
-		unseen += dt * (5. if refuge else 1.)
+		unseen += dt
 		if unseen >= break_time():
 			finish(false)
 	else:
 		unseen = 0.
-		if grace <= 0.:
-			pressure += dt
-			if pressure >= 10. and level < 5:
-				pressure = 0.
-				world.wanted.alert(0)
-				world.heist.play(1)
+		last_seen = p
 
 
 func break_time() -> float:
-	return 13. + world.wanted.level * 2.5
+	return [0., 5., 8., 12., 16., 20.][world.wanted.level]
 
 
 func info() -> String:
 	if not on:
-		if world.impact.worry > .01:
-			return "Патруль проверяет тебя    •    %d %%" % roundi(world.impact.worry * 100.)
+		if world.impact.worry > 0.:
+			return "Проверка · отойди   %.1f с" % (3. * (1. - world.impact.worry))
+		if world.impact.closest < 7.:
+			return "Патруль идёт к тебе"
 		return fine_print if recovery > 0 else ""
-	if grace > 0.:
-		return "Патруль рядом    ·    Фора %.1f с" % grace
+	if unseen > 0.:
+		return "Вас ищут   ·   %.1f с" % maxf(0., break_time() - unseen)
 	if close > .005:
 		return "Задержание    %d %%" % roundi(100. * close)
-	if unseen > .26:
-		return "Уход от погони    %.1f с" % maxf(0., break_time() - unseen)
-	var star: int = world.wanted.level
-	return [
-		"",
-		"",
-		"Погоня   ·   2 полицейских и машина",
-		"Погоня   ·   2 полицейских и машина",
-		"Погоня   ·   3 полицейских и 2 машины",
-		"Погоня   ·   4 полицейских, 3 машины и вертолёт"
-	][star]
+	if grace > 0.:
+		return "Погоня   ·   фора %.1f с" % grace
+	return "Погоня   ·   %d м" % ceili(distance) if distance < 999. else "Погоня · патруль рядом"

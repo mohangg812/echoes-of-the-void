@@ -238,22 +238,23 @@ func test_city_map() -> void:
 
 func test_wanted() -> void:
 	var w := Wanted.new()
-	check(w.level == 1, "wanted starts at one star")
+	check(w.level == 0, "wanted starts clear")
 	w._ready()
 	check(w.size == Vector2(184, 44), "wanted badge size")
 	check(w.mouse_filter == Control.MOUSE_FILTER_IGNORE, "wanted badge ignores mouse")
 	w.alert(3799)
-	check(w.level == 2, "regular alert adds one star")
+	check(w.level == 1, "regular alert adds one star")
 	w.reset()
-	check(w.level == 1, "wanted reset restores one star")
+	check(w.level == 0, "wanted reset clears stars")
 	w.alert(3800)
-	check(w.level == 3, "large reward adds two stars")
+	check(w.level == 2, "large reward adds two stars")
+	w.alert(99999)
 	w.alert(99999)
 	check(w.level == 5, "wanted level is capped at five")
 	w.alert(99999)
 	check(w.level == 5, "wanted level stays capped")
 	w.reset()
-	check(w.level == 1, "reset after high level")
+	check(w.level == 0, "reset after high level")
 	w.free()
 
 

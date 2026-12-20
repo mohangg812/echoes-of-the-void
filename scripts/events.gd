@@ -133,9 +133,11 @@ func setup(world) -> void:
 		else:
 			g.tuning.driver.add_child(clone)
 		worn_in_car.append(clone)
-	equipped = db.get_value("arcade", "item", 0)
-	outfit = db.get_value("arcade", "color", 0)
-	hat = db.get_value("arcade", "hat", 0)
+	equipped = saved_index("item", items.size())
+	if equipped > 0 and not db.has_section_key("arsenal", str(equipped)):
+		equipped = 0
+	outfit = saved_index("color", COLOR.size())
+	hat = saved_index("hat", clothes.size() + 1)
 	dress()
 	shield = MeshInstance3D.new()
 	var ball := SphereMesh.new()
@@ -186,6 +188,11 @@ func display_cargo(i: int) -> void:
 	)
 	node.scale = Vector3.ONE * 1.6
 	g.props.caption("ЭКСПРЕСС" if i == 12 else "ПОРТ", node.position + Vector3.UP * .61)
+
+
+func saved_index(key: String, count: int) -> int:
+	var value = db.get_value("arcade", key, 0)
+	return value if value is int and value >= 0 and value < count else 0
 
 
 func dress() -> void:
@@ -316,7 +323,7 @@ func finish() -> void:
 	g.sound.fx("cash", -9.)
 	g.jobs.toast(
 		(
-			"Музей    ·    Следующий маршрут легендарный"
+			"Следующий маршрут в музее — легендарный"
 			if active == 2
 			else TITLES[active] + "    +%d ₽" % cash
 		),
@@ -342,8 +349,21 @@ func collect(obj: Node3D) -> void:
 		g.dash.set_pin(target_pos(), TITLES[active])
 
 
+func can_travel() -> bool:
+	return (
+		not g.jobs.restricted()
+		and not g.jobs.busy()
+		and not g.motor.driving
+		and g.club.rooms.inside == 0
+		and g.club.water.riding < 0
+	)
+
+
 func use_item() -> void:
 	if wait > 0. or g.jobs.busy() or g.heist.busy() or g.transit.busy() or g.motor.driving:
+		return
+	if (equipped == 2 and g.jobs.restricted()) or (equipped in [3, 4] and not can_travel()):
+		g.jobs.toast("Сейчас недоступно • " + GEAR[equipped])
 		return
 	db.set_value("arcade", "used", true)
 	items[equipped].show()
@@ -413,13 +433,7 @@ func step(dt: float) -> void:
 	age += dt
 	wait = maxf(0., wait - dt)
 	bubble = maxf(0., bubble - dt) if not g.jobs.restricted() and not g.jobs.busy() else 0.
-	var allowed: bool = (
-		not g.jobs.restricted()
-		and not g.jobs.busy()
-		and not g.motor.driving
-		and g.club.rooms.inside == 0
-		and g.club.water.riding < 0
-	)
+	var allowed := can_travel()
 	magnet = maxf(0., magnet - dt) if allowed else 0.
 	glide = maxf(0., glide - dt) if allowed else 0.
 	g.person.gliding = glide > 0.

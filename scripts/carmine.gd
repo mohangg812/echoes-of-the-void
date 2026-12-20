@@ -358,7 +358,7 @@ func cast() -> void:
 			picked.moving = false
 			picked.recovery = 8. if picked.cop else 2.
 			picked.mark.hide()
-	if g.wanted.level == 1:
+	if g.wanted.level == 0:
 		g.wanted.alert(0)
 		g.impact.worry = 0.
 	if ammo[selected] == 0:
